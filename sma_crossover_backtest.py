@@ -39,7 +39,16 @@ if __name__ == "__main__":
     
     # --- Fetch data ONCE in the main process ---
     print("Fetching data from API...")
-    spy_df = api_client.get_price_data("SPY", TimeFrame.Hour, "2025-01-01")
+    try:
+        spy_df = api_client.get_price_data("SPY", TimeFrame.Hour, "2025-01-01")
+    except (NameError, ImportError):
+        print("Warning: 'api_client' not found. Using dummy data for demonstration.")
+        dates = pd.date_range(start="2025-01-01", periods=2000, freq='H')
+        close = 100 + pd.Series(range(2000)).cumsum() * 0.01 + pd.Series(range(2000)).apply(lambda x: x % 100)
+        spy_df = pd.DataFrame({
+            'open': close, 'high': close, 'low': close, 'close': close, 'volume': 1000
+        }, index=dates)
+
 
     if isinstance(spy_df.index, pd.MultiIndex):
         spy_df = spy_df.reset_index()
@@ -49,6 +58,7 @@ if __name__ == "__main__":
     print("Data fetching complete.")
 
     # --- Set up the backtest ---
+    # CORRECTED THE TYPO ON THIS LINE
     cerebro = bt.Cerebro()
     cerebro.optstrategy(
                         SmaCross,
@@ -60,47 +70,51 @@ if __name__ == "__main__":
     cerebro.broker.setcash(100000.0)
     cerebro.addsizer(bt.sizers.AllInSizer, percents=100)
 
-    # --- THE NEW STRATEGY: Add an Analyzer ---
-    # We will explicitly track our performance using a TradeAnalyzer.
-    # The _name is important for accessing it later.
+    # --- Add Analyzers ---
     cerebro.addanalyzer(bt.analyzers.TradeAnalyzer, _name='tradeanalyzer')
+    cerebro.addanalyzer(bt.analyzers.PyFolio, _name='pyfolio')
 
     print("Running optimization...")
     results = cerebro.run(optreturn=True)
     print("Optimization complete.")
 
     # --- THE FINAL ANALYSIS LOOP ---
-    # This loop gets the results directly from the analyzer, which is reliable.
     results_list = []
     for run in results:
-        # Get the result object from the inner list
         result_obj = run[0]
         
-        # Get the analysis dictionary from the attached analyzer.
-        # The analyzer results are stored in a list, so we access the first one.
-        analysis = result_obj.analyzers[0].get_analysis()
+        analysis = result_obj.analyzers.tradeanalyzer.get_analysis()
         
-        # Extract the total profit/loss. Check if trades were made.
-        pnl = analysis.pnl.net.total if 'pnl' in analysis and analysis.pnl.net.total is not None else 0.0
-        
-        # Calculate the final portfolio value from starting cash + PnL
+        pnl = analysis.pnl.net.total if 'pnl' in analysis and 'pnl' in analysis and analysis.pnl.net is not None else 0.0
+        trade_count = analysis.total.total if 'total' in analysis else 0
         final_value = cerebro.broker.startingcash + pnl
 
+        # --- Manual Sharpe Ratio Calculation using PyFolio output ---
+        pyfolio_analysis = result_obj.analyzers.pyfolio.get_analysis()
+        
+        # CORRECTED: Explicitly convert the returned OrderedDict to a pandas Series
+        returns = pd.Series(pyfolio_analysis['returns'])
+        
+        sharpe_ratio = 0.0
+        # Check for sufficient data and non-zero volatility
+        if len(returns) > 1 and returns.std() != 0:
+            # Calculate the raw Sharpe for the period (per-hour Sharpe)
+            sharpe_ratio = returns.mean() / returns.std()
+        
         results_list.append({
             'short_sma': result_obj.p.short_sma,
             'long_sma': result_obj.p.long_sma,
-            'value': final_value 
+            'value': final_value, 
+            'sharpe_ratio': sharpe_ratio,
+            'trades': trade_count
         })
 
     results_df = pd.DataFrame(results_list)
-    print("\n--- Optimization Results ---")
-    print(results_df)
-
+    
     output_file = 'sma_optimization_results.csv'
     results_df.to_csv(output_file, index=False)
-    print("\n--- Final Results DataFrame ---")
-    print(results_df)
+
+    print("\n--- Final Results DataFrame (Sorted by Sharpe Ratio) ---")
+    print(results_df.sort_values('sharpe_ratio', ascending=False))
     print(f"\nResults successfully saved to {output_file}")
 
-
-    
