@@ -7,24 +7,34 @@ A quantitative finance project that develops, backtests, and optimizes a Simple 
 
 ## Project Overview
 
-This repository contains the tools to analyse the performance of an SMA crossover strategy, a popular technical analysis indicator. The core objective is to identify the optimal short-term and long-term SMA periods that yield the highest returns over a specific historical timeframe. The final results are presented as a heatmap for intuitive analysis.
+This repository contains the tools to analyse the performance of an SMA crossover strategy, a popular technical analysis indicator. The core objective is to identify the optimal short-term and long-term SMA periods that yield the highest returns and best risk-adjusted performance over a specific historical timeframe. The final results are presented as heatmaps for intuitive analysis.
 
 ### Key Features
 
-* [cite_start]**Secure API Handling**: Securely manages Alpaca API credentials using a `config.py` file, which is explicitly ignored by Git to prevent secret leaks[cite: 2].
+* **Secure API Handling**: Securely manages Alpaca API credentials using a `config.py` file, which is explicitly ignored by Git to prevent secret leaks.
 * **Modular Data Client**: Fetches historical market data via a dedicated `api_client.py` module.
 * **Powerful Backtesting Engine**: Utilises the `backtrader` library to run event-driven backtests and parameter optimizations.
-* **Insightful Visualisation**: Automatically generates a heatmap of the optimization results to easily identify the most profitable parameter combinations.
-* [cite_start]**Reproducibility**: Includes a `requirements.txt` file for easy environment setup and a `.gitattributes` file to ensure consistent line endings across different operating systems[cite: 1].
+* **Performance Analytics**: Calculates key metrics including final portfolio value and the Sharpe Ratio to evaluate both absolute and risk-adjusted returns.
+* **Insightful Visualisation**: Automatically generates heatmaps of the optimization results to easily identify the most profitable and risk-efficient parameter combinations.
+* **Reproducibility**: Includes a `requirements.txt` file for easy environment setup and ensures consistent development practices.
 
 ## Results & Analysis
 
-The optimization process tests a matrix of short-window and long-window SMA parameters. The final portfolio value for each combination is plotted below, with brighter areas indicating more profitable parameter pairs.
+The optimization process tests a matrix of short-window and long-window SMA parameters. The performance is evaluated based on two key metrics: final portfolio value (absolute returns) and the Sharpe Ratio (risk-adjusted returns).
 
-*(Note: You would replace this with your actual generated heatmap)*
+### Final Portfolio Value
+
+The final portfolio value for each combination is plotted below. Brighter areas indicate more profitable parameter pairs, showing which configurations generated the highest absolute return during the backtest period.
+
 ![Optimization Heatmap](optimization_heatmap.png)
 
-This analysis helps in visually identifying which strategy configurations were most effective during the tested historical period.
+### Sharpe Ratio Analysis
+
+The Sharpe Ratio measures the performance of an investment compared to a risk-free asset, after adjusting for its risk. A higher Sharpe Ratio indicates a better risk-adjusted return. This heatmap helps identify strategy configurations that are not just profitable, but also efficient.
+
+![Sharpe Ratio Heatmap](sharpe_ratio_heatmap.png)
+
+This dual analysis provides a more complete picture, allowing for a selection of parameters that balance profitability with risk management.
 
 ## Technology Stack
 
@@ -47,8 +57,6 @@ First, clone the repository to your local machine:
 ```bash
 git clone <your-repository-url>
 cd <your-repository-folder>
-```
-
 Next, install the required Python packages:
 ```bash
 pip install -r requirements.txt
